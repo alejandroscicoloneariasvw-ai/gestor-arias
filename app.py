@@ -166,8 +166,8 @@ pago_sin_adh = d["C1"]
 ahorro_sin_adh = max(0, costo_normal - pago_sin_adh)
 
 detalle_sin_adh = (
-    f"ℹ️ *Si no adherís a débito automático:* la Cuota 1 y Suscripción con el descuento te quedan en *${fmt(pago_sin_adh)}* "
-    f"(importe de la Cuota 1), con un ahorro de *${fmt(ahorro_sin_adh)}*."
+    f"ℹ️ *Si no adherís a débito automático:* la Cuota 1 y Suscripción con el descuento te quedan en *${fmt(pago_sin_adh)}*.\n"
+    f"💰 *AHORRO:* ${fmt(ahorro_sin_adh)}"
 )
 
 cuerpo_base = (
@@ -186,7 +186,7 @@ cuerpo_restante = (
     f"* Suscripción: ${fmt(d['Susc'])}\n"
     f"* Cuota 1: ${fmt(d['C1'])}\n"
     f"* **Costo Normal:** ${fmt(costo_normal)}\n\n"
-    f"🔥 *BENEFICIO EXCLUSIVO (adheriendo a débito automático de tarjeta de crédito):* Abonando solo *${fmt(d['Adh'])}*, ¡ya cubrís el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
+    f"🔥 *BENEFICIO EXCLUSIVO (adheriendo a débito automático de tarjeta de crédito):* Abonás solo *${fmt(d['Adh'])}*, cubriendo el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
     f"💰 *AHORRO:* ${fmt(ahorro_total)}\n\n"
     f"{detalle_sin_adh}\n\n"
     f"**Esquema de cuotas:**\n"

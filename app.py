@@ -188,7 +188,7 @@ cuerpo_restante = (
     f"\n\n**Inversión Inicial:**\n"
     f"* Suscripción: ${fmt(d['Susc'])}\n"
     f"* Cuota 1: ${fmt(d['C1'])}\n"
-    f"* **Costo Normal:** ${fmt(costo_normal)}\n\n"
+    f"* **Costo Normal:** ${fmt(costo_normal)} (ver beneficio exclusivo para obtener descuentos) 👇\n\n"
     f"🔥 *BENEFICIO EXCLUSIVO (adheriendo a débito automático de tarjeta de crédito):* Abonás solo *${fmt(d['Adh'])}*, cubriendo el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
     f"💰 *AHORRO:* ${fmt(ahorro_total)}\n\n"
     f"{detalle_sin_adh}\n\n"

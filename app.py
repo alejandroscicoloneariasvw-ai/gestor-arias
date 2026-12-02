@@ -13,6 +13,7 @@ st.markdown(
     html, body, [class*="css"], .stTextArea textarea { font-family: 'Segoe UI', sans-serif !important; font-size: 15px !important; }
     .firma-scicolone { font-style: italic; font-weight: 300; font-size: 14px; color: #6c757d; margin-top: -15px; margin-bottom: 20px; }
     .caja-previa { background-color: #f8f9fa; color: #111111; padding: 20px; border-radius: 12px; border: 1px solid #dcdcdc; white-space: pre-wrap; font-family: 'Segoe UI', sans-serif; }
+    .licitacion-chica { font-weight: 700; font-size: 13px; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -39,7 +40,12 @@ if "texto_cierre" not in st.session_state:
     )
 
 ADJ_ASEGURADA_TEXTO = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
-TEXTO_LICITACION = "Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla."
+TEXTO_LICITACION_WA = (
+    "*Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.*"
+)
+TEXTO_LICITACION_HTML = (
+    '<span class="licitacion-chica">Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.</span>'
+)
 
 with st.sidebar:
     st.header("📥 Gestión de Datos")
@@ -155,16 +161,16 @@ adj_detalle = d.get("Adj") or ADJ_ASEGURADA_TEXTO
 costo_normal = d["Susc"] + d["C1"]
 ahorro_total = costo_normal - d["Adh"]
 
-# Opción sin adhesión a débito automático: descuento sobre Cuota 1 y Suscripción igual al valor de Cuota 1
-descuento_sin_adh = d["C1"]
-total_sin_adh = max(0, costo_normal - descuento_sin_adh)
+# Sin débito automático: Cuota 1 y Suscripción con descuento quedan en el importe de Cuota 1
+pago_sin_adh = d["C1"]
+ahorro_sin_adh = max(0, costo_normal - pago_sin_adh)
 
 detalle_sin_adh = (
-    f"ℹ️ *Si no adherís a débito automático:* el descuento sobre Cuota 1 y Suscripción es de *${fmt(descuento_sin_adh)}* "
-    f"(valor de la Cuota 1), por lo que te queda un total de *${fmt(total_sin_adh)}*."
+    f"ℹ️ *Si no adherís a débito automático:* la Cuota 1 y Suscripción con el descuento te quedan en *${fmt(pago_sin_adh)}* "
+    f"(importe de la Cuota 1), con un ahorro de *${fmt(ahorro_sin_adh)}*."
 )
 
-msj = (
+cuerpo_base = (
     f"{encabezado}\n\n"
     f"Vigencia al **{st.session_state.fecha_vigencia}**:\n\n"
     f"🚘 **Vehículo:** **{d['Modelo']}**\n"
@@ -173,13 +179,15 @@ msj = (
     f"🎈 *Adjudicación:* {adj_detalle}\n"
     f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
     f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n\n"
-    f"{TEXTO_LICITACION}\n\n"
-    f"**Inversión Inicial:**\n"
+)
+
+cuerpo_restante = (
+    f"\n\n**Inversión Inicial:**\n"
     f"* Suscripción: ${fmt(d['Susc'])}\n"
     f"* Cuota 1: ${fmt(d['C1'])}\n"
     f"* **Costo Normal:** ${fmt(costo_normal)}\n\n"
-    f"🔥 *BENEFICIO EXCLUSIVO (adheriendo solo a débito automático de tarjeta de crédito):* Abonando solo *${fmt(d['Adh'])}*, ¡ya cubrís el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
-    f"💰 *AHORRO:* ${fmt(ahorro_total)}\n"
+    f"🔥 *BENEFICIO EXCLUSIVO (adheriendo a débito automático de tarjeta de crédito):* Abonando solo *${fmt(d['Adh'])}*, ¡ya cubrís el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
+    f"💰 *AHORRO:* ${fmt(ahorro_total)}\n\n"
     f"{detalle_sin_adh}\n\n"
     f"**Esquema de cuotas:**\n"
     f"* Cuotas 2 a 13: ${fmt(d['C2_13'])}\n"
@@ -188,8 +196,11 @@ msj = (
     f"{st.session_state.texto_cierre}"
 )
 
+msj = cuerpo_base + TEXTO_LICITACION_WA + cuerpo_restante
+vista_previa_html = cuerpo_base + TEXTO_LICITACION_HTML + cuerpo_restante
+
 st.subheader("👁️ Vista Previa del Presupuesto")
-st.markdown(f'<div class="caja-previa">{msj}</div>', unsafe_allow_html=True)
+st.markdown(f'<div class="caja-previa">{vista_previa_html}</div>', unsafe_allow_html=True)
 st.write("")
 
 js_msg = json.dumps(msj)

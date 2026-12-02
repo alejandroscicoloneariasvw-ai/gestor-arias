@@ -155,15 +155,13 @@ adj_detalle = d.get("Adj") or ADJ_ASEGURADA_TEXTO
 costo_normal = d["Susc"] + d["C1"]
 ahorro_total = costo_normal - d["Adh"]
 
-# Opción sin adhesión a débito automático: descuento sobre la Cuota 1
-descuento_sin_adh = d["Adh"]
-c1_sin_adh = max(0, d["C1"] - descuento_sin_adh)
-total_sin_adh = d["Susc"] + c1_sin_adh
+# Opción sin adhesión a débito automático: descuento sobre Cuota 1 y Suscripción igual al valor de Cuota 1
+descuento_sin_adh = d["C1"]
+total_sin_adh = max(0, costo_normal - descuento_sin_adh)
 
 detalle_sin_adh = (
-    f"ℹ️ *Si no adherís a débito automático:* el descuento es el de la *Cuota 1* (*${fmt(descuento_sin_adh)}*), "
-    f"por lo que la Cuota 1 te queda en *${fmt(c1_sin_adh)}* y abonás *${fmt(total_sin_adh)}* "
-    f"(Suscripción *${fmt(d['Susc'])}* + Cuota 1 bonificada *${fmt(c1_sin_adh)}*)."
+    f"ℹ️ *Si no adherís a débito automático:* el descuento sobre Cuota 1 y Suscripción es de *${fmt(descuento_sin_adh)}* "
+    f"(valor de la Cuota 1), por lo que te queda un total de *${fmt(total_sin_adh)}*."
 )
 
 msj = (
@@ -174,7 +172,7 @@ msj = (
     f"* **Tipo de Plan:** {tp}\n"
     f"🎈 *Adjudicación:* {adj_detalle}\n"
     f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
-    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
+    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n\n"
     f"{TEXTO_LICITACION}\n\n"
     f"**Inversión Inicial:**\n"
     f"* Suscripción: ${fmt(d['Susc'])}\n"

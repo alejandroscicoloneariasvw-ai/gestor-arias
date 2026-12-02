@@ -39,6 +39,7 @@ if "texto_cierre" not in st.session_state:
     )
 
 ADJ_ASEGURADA_TEXTO = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
+TEXTO_LICITACION = "Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla."
 
 with st.sidebar:
     st.header("📥 Gestión de Datos")
@@ -162,12 +163,13 @@ msj = (
     f"* **Tipo de Plan:** {tp}\n"
     f"🎈 *Adjudicación:* {adj_detalle}\n"
     f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
-    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n\n"
+    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
+    f"{TEXTO_LICITACION}\n\n"
     f"**Inversión Inicial:**\n"
     f"* Suscripción: ${fmt(d['Susc'])}\n"
     f"* Cuota 1: ${fmt(d['C1'])}\n"
     f"* **Costo Normal:** ${fmt(costo_normal)}\n\n"
-    f"🔥 *BENEFICIO EXCLUSIVO:* Abonando solo *${fmt(d['Adh'])}*, ¡ya cubrís el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
+    f"🔥 *BENEFICIO EXCLUSIVO (adheriendo solo a débito automático de tarjeta de crédito):* Abonando solo *${fmt(d['Adh'])}*, ¡ya cubrís el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
     f"💰 *AHORRO:* ${fmt(ahorro_total)}\n\n"
     f"**Esquema de cuotas:**\n"
     f"* Cuotas 2 a 13: ${fmt(d['C2_13'])}\n"

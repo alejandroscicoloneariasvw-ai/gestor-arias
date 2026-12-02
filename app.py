@@ -31,8 +31,6 @@ if "texto_cierre" not in st.session_state:
     st.session_state.texto_cierre = (
         "💳 *DATO CLAVE:* Podés abonar el beneficio con *Tarjeta de Crédito* para patear el pago 30 días. "
         "Además, la Cuota Nº 2 recién te llegará a los *60 días*. ¡Tenés un mes de gracia para acomodar tus gastos! 🚀\n\n"
-        "✨ *EL CAMBIO QUE MERECÉS:* Imaginate lo que va a ser llegar a casa y ver la cara de orgullo "
-        "de tu familia al ver el vehículo nuevo. Hoy estamos a un solo paso. 🥂\n\n"
         "⚠️ *IMPORTANTE:* Al momento de enviarte esto, solo me quedan *2 cupos disponibles* con estas condiciones "
         "de abonar un monto menor en la Cuota 1 y Suscripción. 💼✅\n\n"
         "🎁 Para asegurar la bonificación del *PRIMER SERVICIO DE MANTENIMIENTO* y el *POLARIZADO DE REGALO*, enviame ahora la foto de tu "
@@ -40,11 +38,15 @@ if "texto_cierre" not in st.session_state:
     )
 
 ADJ_ASEGURADA_TEXTO = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
+TEXTO_USADO = "Tomamos usado."
 TEXTO_LICITACION_WA = (
     "*Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.*"
 )
 TEXTO_LICITACION_HTML = (
     '<span class="licitacion-chica">Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.</span>'
+)
+ACLARACION_CUOTA_PURA = (
+    "ℹ️ *Cuota Pura:* sirve para adelantar y achicar financiación desde atrás hacia adelante."
 )
 
 with st.sidebar:
@@ -178,7 +180,8 @@ cuerpo_base = (
     f"* **Tipo de Plan:** {tp}\n"
     f"🎈 *Adjudicación:* {adj_detalle}\n"
     f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
-    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n\n"
+    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
+    f"{TEXTO_USADO}\n\n"
 )
 
 cuerpo_restante = (
@@ -192,7 +195,8 @@ cuerpo_restante = (
     f"**Esquema de cuotas:**\n"
     f"* Cuotas 2 a 13: ${fmt(d['C2_13'])}\n"
     f"* Cuotas 14 a 84: ${fmt(d['CFin'])}\n\n"
-    f"* Cuota Pura: ${fmt(d['CPura'])}\n\n"
+    f"* Cuota Pura: ${fmt(d['CPura'])}\n"
+    f"{ACLARACION_CUOTA_PURA}\n\n"
     f"{st.session_state.texto_cierre}"
 )
 

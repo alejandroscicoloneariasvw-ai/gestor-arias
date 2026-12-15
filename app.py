@@ -38,7 +38,7 @@ if "texto_cierre" not in st.session_state:
     )
 
 ADJ_ASEGURADA_DEFAULT = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
-ADJ_POLO_TERA = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
+ADJ_POLO_ESPECIAL = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
 TEXTO_USADO = "Tomamos usado."
 TEXTO_LICITACION_WA = (
     "*Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.*"
@@ -51,9 +51,14 @@ ACLARACION_CUOTA_PURA = (
 )
 
 
-def es_polo_o_tera(modelo: str) -> bool:
-    m = modelo.upper()
-    return "POLO" in m or "TERA" in m
+def es_polo_especial(modelo: str) -> bool:
+    return "POLO" in modelo.upper()
+
+
+def limpiar_nombre_modelo(raw_nombre: str) -> str:
+    # Quita aclaraciones entre paréntesis si vienen pegadas en el .txt
+    nombre_limpio = raw_nombre.split("(")[0].strip().upper()
+    return nombre_limpio
 
 
 with st.sidebar:
@@ -70,30 +75,37 @@ with st.sidebar:
             archivo_id = f"{arc.name}_{arc.size}"
             if archivo_id != st.session_state.ultimo_archivo_id:
                 cont = arc.getvalue().decode("utf-8", errors="ignore")
-                lineas = cont.split("\n")
+                lineas = cont.splitlines()
                 temp = []
                 for l in lineas:
-                    if "/" in l and len(l.strip()) <= 10:
-                        st.session_state.fecha_vigencia = l.strip()
+                    l_strip = l.strip()
+                    if not l_strip:
                         continue
-                    p = l.split(",")
+                    if "VIGENCIA" in l_strip.upper() and "/" in l_strip:
+                        posible_fecha = l_strip.split(":", 1)[-1].strip()
+                        st.session_state.fecha_vigencia = posible_fecha
+                        continue
+                    if "/" in l_strip and "," not in l_strip and len(l_strip) <= 12:
+                        st.session_state.fecha_vigencia = l_strip
+                        continue
+                    p = l_strip.split(",")
                     if len(p) >= 8:
                         try:
-                            modelo_nombre = p[0].strip().upper()
+                            modelo_nombre = limpiar_nombre_modelo(p[0])
                             adj_val = (
-                                ADJ_POLO_TERA
-                                if es_polo_o_tera(modelo_nombre)
+                                ADJ_POLO_ESPECIAL
+                                if es_polo_especial(modelo_nombre)
                                 else ADJ_ASEGURADA_DEFAULT
                             )
                             temp.append({
                                 "Modelo": modelo_nombre,
-                                "VM": int(float(p[1])),
-                                "Susc": int(float(p[2])),
-                                "C1": int(float(p[3])),
-                                "Adh": int(float(p[4])),
-                                "C2_13": int(float(p[5])),
-                                "CFin": int(float(p[6])),
-                                "CPura": int(float(p[7])),
+                                "VM": int(float(p[1].strip())),
+                                "Susc": int(float(p[2].strip())),
+                                "C1": int(float(p[3].strip())),
+                                "Adh": int(float(p[4].strip())),
+                                "C2_13": int(float(p[5].strip())),
+                                "CFin": int(float(p[6].strip())),
+                                "CPura": int(float(p[7].strip())),
                                 "Adj": adj_val,
                             })
                         except ValueError:
@@ -110,7 +122,7 @@ with st.sidebar:
         )
         d_e = next(a for a in st.session_state.lista_precios if a["Modelo"] == m_sel_e)
         adj_default_modelo = (
-            ADJ_POLO_TERA if es_polo_o_tera(m_sel_e) else ADJ_ASEGURADA_DEFAULT
+            ADJ_POLO_ESPECIAL if es_polo_especial(m_sel_e) else ADJ_ASEGURADA_DEFAULT
         )
 
         with st.form("f_edit_total"):
@@ -172,8 +184,8 @@ fmt = lambda x: f"{x:,}".replace(",", ".")
 encabezado = "💎 *¡ATENCIÓN!* **Financiá el 70% de tu unidad y adjudicá con el 30% de su valor.**"
 tp = "Plan 70/30"
 
-if es_polo_o_tera(d["Modelo"]):
-    adj_detalle = d.get("Adj") or ADJ_POLO_TERA
+if es_polo_especial(d["Modelo"]):
+    adj_detalle = d.get("Adj") or ADJ_POLO_ESPECIAL
     alic_30 = int(d["VM"] * 0.30)
     adelanto_12_cp = int(d["CPura"] * 12)
     adelanto_6_cp = int(d["CPura"] * 6)

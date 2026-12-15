@@ -38,7 +38,7 @@ if "texto_cierre" not in st.session_state:
     )
 
 ADJ_ASEGURADA_DEFAULT = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
-ADJ_POLO_ESPECIAL = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
+ADJ_POLO_TERA = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
 TEXTO_USADO = "Tomamos usado."
 TEXTO_LICITACION_WA = (
     "*Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.*"
@@ -51,8 +51,9 @@ ACLARACION_CUOTA_PURA = (
 )
 
 
-def es_polo_especial(modelo: str) -> bool:
-    return "POLO" in modelo.upper()
+def es_polo_o_tera(modelo: str) -> bool:
+    m = modelo.upper()
+    return "POLO" in m or "TERA" in m
 
 
 def limpiar_nombre_modelo(raw_nombre: str) -> str:
@@ -93,8 +94,8 @@ with st.sidebar:
                         try:
                             modelo_nombre = limpiar_nombre_modelo(p[0])
                             adj_val = (
-                                ADJ_POLO_ESPECIAL
-                                if es_polo_especial(modelo_nombre)
+                                ADJ_POLO_TERA
+                                if es_polo_o_tera(modelo_nombre)
                                 else ADJ_ASEGURADA_DEFAULT
                             )
                             temp.append({
@@ -122,7 +123,7 @@ with st.sidebar:
         )
         d_e = next(a for a in st.session_state.lista_precios if a["Modelo"] == m_sel_e)
         adj_default_modelo = (
-            ADJ_POLO_ESPECIAL if es_polo_especial(m_sel_e) else ADJ_ASEGURADA_DEFAULT
+            ADJ_POLO_TERA if es_polo_o_tera(m_sel_e) else ADJ_ASEGURADA_DEFAULT
         )
 
         with st.form("f_edit_total"):
@@ -184,8 +185,8 @@ fmt = lambda x: f"{x:,}".replace(",", ".")
 encabezado = "💎 *¡ATENCIÓN!* **Financiá el 70% de tu unidad y adjudicá con el 30% de su valor.**"
 tp = "Plan 70/30"
 
-if es_polo_especial(d["Modelo"]):
-    adj_detalle = d.get("Adj") or ADJ_POLO_ESPECIAL
+if es_polo_o_tera(d["Modelo"]):
+    adj_detalle = ADJ_POLO_TERA
     alic_30 = int(d["VM"] * 0.30)
     adelanto_12_cp = int(d["CPura"] * 12)
     adelanto_6_cp = int(d["CPura"] * 6)
@@ -254,26 +255,4 @@ st.write("")
 js_msg = json.dumps(msj)
 st.components.v1.html(
     f"""
-<button onclick="copyToClipboard()" style="background-color: #007bff; color: white; border: none; padding: 15px; border-radius: 10px; font-weight: bold; width: 100%; font-size: 18px; cursor: pointer;">📋 COPIAR PARA WHATSAPP</button>
-<script>
-function copyToClipboard() {{
-    const text = {js_msg};
-    if (navigator.clipboard && window.isSecureContext) {{
-        navigator.clipboard.writeText(text).then(() => alert('✅ ¡Copiado!'), () => fallbackCopy(text));
-    }} else {{
-        fallbackCopy(text);
-    }}
-}}
-function fallbackCopy(text) {{
-    const el = document.createElement('textarea');
-    el.value = text;
-    document.body.appendChild(el);
-    el.select();
-    document.execCommand('copy');
-    document.body.removeChild(el);
-    alert('✅ ¡Copiado!');
-}}
-</script>
-""",
-    height=80,
-)
+<button onclick="copyToClipboard()" style="background-color: #007bff; color: white; border: none; padding:

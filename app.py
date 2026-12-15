@@ -37,7 +37,8 @@ if "texto_cierre" not in st.session_state:
         "**DNI (frente y dorso)**. Yo reservo el cupo mientras terminás de decidirlo. ¡Arrancá tu nuevo auto! 🚙🏁🏆✅ ¿Te parece bien? 📝📲"
     )
 
-ADJ_ASEGURADA_TEXTO = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
+ADJ_ASEGURADA_DEFAULT = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
+ADJ_POLO_TERA = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
 TEXTO_USADO = "Tomamos usado."
 TEXTO_LICITACION_WA = (
     "*Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.*"
@@ -48,6 +49,12 @@ TEXTO_LICITACION_HTML = (
 ACLARACION_CUOTA_PURA = (
     "ℹ️ *Cuota Pura:* sirve para adelantar y achicar financiación desde atrás hacia adelante."
 )
+
+
+def es_polo_o_tera(modelo: str) -> bool:
+    m = modelo.upper()
+    return "POLO" in m or "TERA" in m
+
 
 with st.sidebar:
     st.header("📥 Gestión de Datos")
@@ -73,6 +80,11 @@ with st.sidebar:
                     if len(p) >= 8:
                         try:
                             modelo_nombre = p[0].strip().upper()
+                            adj_val = (
+                                ADJ_POLO_TERA
+                                if es_polo_o_tera(modelo_nombre)
+                                else ADJ_ASEGURADA_DEFAULT
+                            )
                             temp.append({
                                 "Modelo": modelo_nombre,
                                 "VM": int(float(p[1])),
@@ -82,7 +94,7 @@ with st.sidebar:
                                 "C2_13": int(float(p[5])),
                                 "CFin": int(float(p[6])),
                                 "CPura": int(float(p[7])),
-                                "Adj": ADJ_ASEGURADA_TEXTO,
+                                "Adj": adj_val,
                             })
                         except ValueError:
                             continue
@@ -97,6 +109,9 @@ with st.sidebar:
             "Seleccionar Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
         )
         d_e = next(a for a in st.session_state.lista_precios if a["Modelo"] == m_sel_e)
+        adj_default_modelo = (
+            ADJ_POLO_TERA if es_polo_o_tera(m_sel_e) else ADJ_ASEGURADA_DEFAULT
+        )
 
         with st.form("f_edit_total"):
             c_vm = st.number_input("Valor de la Unidad ($):", value=int(d_e["VM"]))
@@ -107,7 +122,7 @@ with st.sidebar:
             c_cf = st.number_input("Cuotas 14 a 84 ($):", value=int(d_e["CFin"]))
             c_cp = st.number_input("Cuota Pura ($):", value=int(d_e["CPura"]))
             c_adj = st.text_input(
-                "Adjudicación:", value=d_e.get("Adj") or ADJ_ASEGURADA_TEXTO
+                "Adjudicación:", value=d_e.get("Adj") or adj_default_modelo
             )
 
             if st.form_submit_button("💾 Guardar Datos del Modelo"):
@@ -153,12 +168,30 @@ mod_sel = st.selectbox(
 d = next(a for a in st.session_state.lista_precios if a["Modelo"] == mod_sel)
 fmt = lambda x: f"{x:,}".replace(",", ".")
 
-# Estructura unificada: todos los planes 70/30 con adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)
+# Estructura unificada: todos los planes 70/30
 encabezado = "💎 *¡ATENCIÓN!* **Financiá el 70% de tu unidad y adjudicá con el 30% de su valor.**"
 tp = "Plan 70/30"
-monto_c3_40 = int(d["VM"] * 0.40)
-monto_c8_30 = int(d["VM"] * 0.30)
-adj_detalle = d.get("Adj") or ADJ_ASEGURADA_TEXTO
+
+if es_polo_o_tera(d["Modelo"]):
+    adj_detalle = d.get("Adj") or ADJ_POLO_TERA
+    alic_30 = int(d["VM"] * 0.30)
+    adelanto_12_cp = int(d["CPura"] * 12)
+    adelanto_6_cp = int(d["CPura"] * 6)
+    total_c2 = alic_30 + adelanto_12_cp
+    total_c5 = alic_30 + adelanto_6_cp
+    lineas_adj = (
+        f"* Cuota 2 (30% = *${fmt(alic_30)}* + 12 cuotas puras = *${fmt(adelanto_12_cp)}*): *${fmt(total_c2)}*\n"
+        f"* Cuota 5 (30% = *${fmt(alic_30)}* + 6 cuotas puras = *${fmt(adelanto_6_cp)}*): *${fmt(total_c5)}*\n"
+        f"* Cuota 9 (solo 30%): *${fmt(alic_30)}*\n"
+    )
+else:
+    adj_detalle = d.get("Adj") or ADJ_ASEGURADA_DEFAULT
+    monto_c3_40 = int(d["VM"] * 0.40)
+    monto_c8_30 = int(d["VM"] * 0.30)
+    lineas_adj = (
+        f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
+        f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
+    )
 
 costo_normal = d["Susc"] + d["C1"]
 ahorro_total = costo_normal - d["Adh"]
@@ -179,8 +212,7 @@ cuerpo_base = (
     f"* **Valor Unidad:** ${fmt(d['VM'])}\n"
     f"* **Tipo de Plan:** {tp}\n"
     f"🎈 *Adjudicación:* {adj_detalle}\n"
-    f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
-    f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
+    f"{lineas_adj}"
     f"{TEXTO_USADO}\n\n"
 )
 
@@ -232,4 +264,4 @@ function fallbackCopy(text) {{
 </script>
 """,
     height=80,
-)
+    )

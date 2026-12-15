@@ -264,4 +264,4 @@ function fallbackCopy(text) {{
 </script>
 """,
     height=80,
-    )
+)

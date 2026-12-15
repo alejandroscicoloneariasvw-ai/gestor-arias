@@ -52,18 +52,27 @@ ACLARACION_CUOTA_PURA = (
 
 
 def es_polo_o_tera(modelo: str) -> bool:
-    m = modelo.upper()
+    m = str(modelo).upper()
     return "POLO" in m or "TERA" in m
 
 
 def limpiar_nombre_modelo(raw_nombre: str) -> str:
-    # Quita aclaraciones entre paréntesis si vienen pegadas en el .txt
-    nombre_limpio = raw_nombre.split("(")[0].strip().upper()
-    return nombre_limpio
+    return str(raw_nombre).split("(")[0].strip().upper()
+
+
+def parsear_numero(valor: str) -> int:
+    limpio = str(valor).replace("$", "").replace(" ", "").strip()
+    return int(float(limpio))
 
 
 with st.sidebar:
     st.header("📥 Gestión de Datos")
+
+    if st.button("🔄 Reiniciar datos cargados"):
+        st.session_state.lista_precios = []
+        st.session_state.ultimo_archivo_id = None
+        st.rerun()
+
     modo = (
         st.radio("Acción:", ["Usar datos guardados", "Cargar planilla nueva"], horizontal=True)
         if st.session_state.lista_precios
@@ -72,27 +81,28 @@ with st.sidebar:
 
     if modo == "Cargar planilla nueva":
         arc = st.file_uploader("Subir planilla .txt", type=["txt"])
-        if arc:
+        if arc is not None:
             archivo_id = f"{arc.name}_{arc.size}"
             if archivo_id != st.session_state.ultimo_archivo_id:
-                cont = arc.getvalue().decode("utf-8", errors="ignore")
-                lineas = cont.splitlines()
-                temp = []
-                for l in lineas:
-                    l_strip = l.strip()
-                    if not l_strip:
-                        continue
-                    if "VIGENCIA" in l_strip.upper() and "/" in l_strip:
-                        posible_fecha = l_strip.split(":", 1)[-1].strip()
-                        st.session_state.fecha_vigencia = posible_fecha
-                        continue
-                    if "/" in l_strip and "," not in l_strip and len(l_strip) <= 12:
-                        st.session_state.fecha_vigencia = l_strip
-                        continue
-                    p = l_strip.split(",")
-                    if len(p) >= 8:
-                        try:
-                            modelo_nombre = limpiar_nombre_modelo(p[0])
+                try:
+                    cont = arc.getvalue().decode("utf-8", errors="ignore")
+                    lineas = cont.splitlines()
+                    temp = []
+                    for linea in lineas:
+                        l_strip = linea.strip()
+                        if not l_strip:
+                            continue
+                        if "VIGENCIA" in l_strip.upper() and "/" in l_strip:
+                            st.session_state.fecha_vigencia = l_strip.split(":", 1)[-1].strip()
+                            continue
+                        if "/" in l_strip and "," not in l_strip and len(l_strip) <= 12:
+                            st.session_state.fecha_vigencia = l_strip
+                            continue
+                        partes = l_strip.split(",")
+                        if len(partes) >= 8:
+                            modelo_nombre = limpiar_nombre_modelo(partes[0])
+                            if not modelo_nombre:
+                                continue
                             adj_val = (
                                 ADJ_POLO_TERA
                                 if es_polo_o_tera(modelo_nombre)
@@ -100,55 +110,54 @@ with st.sidebar:
                             )
                             temp.append({
                                 "Modelo": modelo_nombre,
-                                "VM": int(float(p[1].strip())),
-                                "Susc": int(float(p[2].strip())),
-                                "C1": int(float(p[3].strip())),
-                                "Adh": int(float(p[4].strip())),
-                                "C2_13": int(float(p[5].strip())),
-                                "CFin": int(float(p[6].strip())),
-                                "CPura": int(float(p[7].strip())),
+                                "VM": parsear_numero(partes[1]),
+                                "Susc": parsear_numero(partes[2]),
+                                "C1": parsear_numero(partes[3]),
+                                "Adh": parsear_numero(partes[4]),
+                                "C2_13": parsear_numero(partes[5]),
+                                "CFin": parsear_numero(partes[6]),
+                                "CPura": parsear_numero(partes[7]),
                                 "Adj": adj_val,
                             })
-                        except ValueError:
-                            continue
-                st.session_state.lista_precios = temp
-                st.session_state.ultimo_archivo_id = archivo_id
-                st.rerun()
+                    st.session_state.lista_precios = temp
+                    st.session_state.ultimo_archivo_id = archivo_id
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error al procesar el archivo .txt: {e}")
 
     if st.session_state.lista_precios:
         st.write("---")
         st.subheader("🛠️ Panel de Edición Total")
-        m_sel_e = st.selectbox(
-            "Seleccionar Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
-        )
+        modelos_disponibles = [a["Modelo"] for a in st.session_state.lista_precios]
+        m_sel_e = st.selectbox("Seleccionar Modelo:", modelos_disponibles)
         d_e = next(a for a in st.session_state.lista_precios if a["Modelo"] == m_sel_e)
         adj_default_modelo = (
             ADJ_POLO_TERA if es_polo_o_tera(m_sel_e) else ADJ_ASEGURADA_DEFAULT
         )
 
         with st.form("f_edit_total"):
-            c_vm = st.number_input("Valor de la Unidad ($):", value=int(d_e["VM"]))
-            c_su = st.number_input("Suscripción a Financiación ($):", value=int(d_e["Susc"]))
-            c_c1 = st.number_input("Cuota Nº 1 ($):", value=int(d_e["C1"]))
-            c_ad = st.number_input("Beneficio / Adhesión ($):", value=int(d_e["Adh"]))
-            c_c2 = st.number_input("Cuotas 2 a 13 ($):", value=int(d_e["C2_13"]))
-            c_cf = st.number_input("Cuotas 14 a 84 ($):", value=int(d_e["CFin"]))
-            c_cp = st.number_input("Cuota Pura ($):", value=int(d_e["CPura"]))
+            c_vm = st.number_input("Valor de la Unidad ($):", value=int(d_e["VM"]), step=1000)
+            c_su = st.number_input("Suscripción a Financiación ($):", value=int(d_e["Susc"]), step=1000)
+            c_c1 = st.number_input("Cuota Nº 1 ($):", value=int(d_e["C1"]), step=1000)
+            c_ad = st.number_input("Beneficio / Adhesión ($):", value=int(d_e["Adh"]), step=1000)
+            c_c2 = st.number_input("Cuotas 2 a 13 ($):", value=int(d_e["C2_13"]), step=1000)
+            c_cf = st.number_input("Cuotas 14 a 84 ($):", value=int(d_e["CFin"]), step=1000)
+            c_cp = st.number_input("Cuota Pura ($):", value=int(d_e["CPura"]), step=1000)
             c_adj = st.text_input(
-                "Adjudicación:", value=d_e.get("Adj") or adj_default_modelo
+                "Adjudicación:", value=str(d_e.get("Adj") or adj_default_modelo)
             )
 
             if st.form_submit_button("💾 Guardar Datos del Modelo"):
                 for item in st.session_state.lista_precios:
                     if item["Modelo"] == m_sel_e:
                         item.update({
-                            "VM": c_vm,
-                            "Susc": c_su,
-                            "C1": c_c1,
-                            "Adh": c_ad,
-                            "C2_13": c_c2,
-                            "CFin": c_cf,
-                            "CPura": c_cp,
+                            "VM": int(c_vm),
+                            "Susc": int(c_su),
+                            "C1": int(c_c1),
+                            "Adh": int(c_ad),
+                            "C2_13": int(c_c2),
+                            "CFin": int(c_cf),
+                            "CPura": int(c_cp),
                             "Adj": c_adj,
                         })
                 st.success("Variables actualizadas")
@@ -179,9 +188,8 @@ mod_sel = st.selectbox(
     "🎯 Seleccioná el Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
 )
 d = next(a for a in st.session_state.lista_precios if a["Modelo"] == mod_sel)
-fmt = lambda x: f"{x:,}".replace(",", ".")
+fmt = lambda x: f"{int(x):,}".replace(",", ".")
 
-# Estructura unificada: todos los planes 70/30
 encabezado = "💎 *¡ATENCIÓN!* **Financiá el 70% de tu unidad y adjudicá con el 30% de su valor.**"
 tp = "Plan 70/30"
 
@@ -206,11 +214,10 @@ else:
         f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
     )
 
-costo_normal = d["Susc"] + d["C1"]
-ahorro_total = costo_normal - d["Adh"]
+costo_normal = int(d["Susc"]) + int(d["C1"])
+ahorro_total = costo_normal - int(d["Adh"])
 
-# Sin débito automático: Cuota 1 y Suscripción con descuento quedan en el importe de Cuota 1
-pago_sin_adh = d["C1"]
+pago_sin_adh = int(d["C1"])
 ahorro_sin_adh = max(0, costo_normal - pago_sin_adh)
 
 detalle_sin_adh = (
@@ -255,4 +262,26 @@ st.write("")
 js_msg = json.dumps(msj)
 st.components.v1.html(
     f"""
-<button onclick="copyToClipboard()" style="background-color: #007bff; color: white; border: none; padding:
+<button onclick="copyToClipboard()" style="background-color: #007bff; color: white; border: none; padding: 15px; border-radius: 10px; font-weight: bold; width: 100%; font-size: 18px; cursor: pointer;">📋 COPIAR PARA WHATSAPP</button>
+<script>
+function copyToClipboard() {{
+    const text = {js_msg};
+    if (navigator.clipboard && window.isSecureContext) {{
+        navigator.clipboard.writeText(text).then(() => alert('✅ ¡Copiado!'), () => fallbackCopy(text));
+    }} else {{
+        fallbackCopy(text);
+    }}
+}}
+function fallbackCopy(text) {{
+    const el = document.createElement('textarea');
+    el.value = text;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    alert('✅ ¡Copiado!');
+}}
+</script>
+""",
+    height=80,
+)

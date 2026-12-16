@@ -2,10 +2,8 @@ import json
 from datetime import datetime
 import streamlit as st
 
-# --- CONFIGURACIÓN DE PÁGINA ---
 st.set_page_config(page_title="Arias Hnos. | Gestión de Ventas Pro", layout="wide")
 
-# --- ESTILOS ---
 st.markdown(
     """
     <style>
@@ -13,13 +11,11 @@ st.markdown(
     html, body, [class*="css"], .stTextArea textarea { font-family: 'Segoe UI', sans-serif !important; font-size: 15px !important; }
     .firma-scicolone { font-style: italic; font-weight: 300; font-size: 14px; color: #6c757d; margin-top: -15px; margin-bottom: 20px; }
     .caja-previa { background-color: #f8f9fa; color: #111111; padding: 20px; border-radius: 12px; border: 1px solid #dcdcdc; white-space: pre-wrap; font-family: 'Segoe UI', sans-serif; }
-    .licitacion-chica { font-weight: 700; font-size: 13px; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# Inicialización de estados
 if "lista_precios" not in st.session_state:
     st.session_state.lista_precios = []
 if "fecha_vigencia" not in st.session_state:
@@ -27,28 +23,8 @@ if "fecha_vigencia" not in st.session_state:
 if "ultimo_archivo_id" not in st.session_state:
     st.session_state.ultimo_archivo_id = None
 
-if "texto_cierre" not in st.session_state:
-    st.session_state.texto_cierre = (
-        "💳 *DATO CLAVE:* Podés abonar el beneficio con *Tarjeta de Crédito* para patear el pago 30 días. "
-        "Además, la Cuota Nº 2 recién te llegará a los *60 días*. ¡Tenés un mes de gracia para acomodar tus gastos! 🚀\n\n"
-        "⚠️ *IMPORTANTE:* Al momento de enviarte esto, solo me quedan *2 cupos disponibles* con estas condiciones "
-        "de abonar un monto menor en la Cuota 1 y Suscripción. 💼✅\n\n"
-        "🎁 Para asegurar la bonificación del *PRIMER SERVICIO DE MANTENIMIENTO* y el *POLARIZADO DE REGALO*, enviame ahora la foto de tu "
-        "**DNI (frente y dorso)**. Yo reservo el cupo mientras terminás de decidirlo. ¡Arrancá tu nuevo auto! 🚙🏁🏆✅ ¿Te parece bien? 📝📲"
-    )
-
 ADJ_ASEGURADA_DEFAULT = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
 ADJ_POLO_TERA = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
-TEXTO_USADO = "Tomamos usado."
-TEXTO_LICITACION_WA = (
-    "*Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.*"
-)
-TEXTO_LICITACION_HTML = (
-    '<span class="licitacion-chica">Además contás con adjudicación por licitación a partir del mes que viene y en cualquier cuota que quieras realizarla.</span>'
-)
-ACLARACION_CUOTA_PURA = (
-    "ℹ️ *Cuota Pura:* sirve para adelantar y achicar financiación desde atrás hacia adelante."
-)
 
 
 def es_polo_o_tera(modelo: str) -> bool:
@@ -86,9 +62,8 @@ with st.sidebar:
             if archivo_id != st.session_state.ultimo_archivo_id:
                 try:
                     cont = arc.getvalue().decode("utf-8", errors="ignore")
-                    lineas = cont.splitlines()
                     temp = []
-                    for linea in lineas:
+                    for linea in cont.splitlines():
                         l_strip = linea.strip()
                         if not l_strip:
                             continue
@@ -128,12 +103,10 @@ with st.sidebar:
     if st.session_state.lista_precios:
         st.write("---")
         st.subheader("🛠️ Panel de Edición Total")
-        modelos_disponibles = [a["Modelo"] for a in st.session_state.lista_precios]
-        m_sel_e = st.selectbox("Seleccionar Modelo:", modelos_disponibles)
-        d_e = next(a for a in st.session_state.lista_precios if a["Modelo"] == m_sel_e)
-        adj_default_modelo = (
-            ADJ_POLO_TERA if es_polo_o_tera(m_sel_e) else ADJ_ASEGURADA_DEFAULT
+        m_sel_e = st.selectbox(
+            "Seleccionar Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
         )
+        d_e = next(a for a in st.session_state.lista_precios if a["Modelo"] == m_sel_e)
 
         with st.form("f_edit_total"):
             c_vm = st.number_input("Valor de la Unidad ($):", value=int(d_e["VM"]), step=1000)
@@ -143,9 +116,6 @@ with st.sidebar:
             c_c2 = st.number_input("Cuotas 2 a 13 ($):", value=int(d_e["C2_13"]), step=1000)
             c_cf = st.number_input("Cuotas 14 a 84 ($):", value=int(d_e["CFin"]), step=1000)
             c_cp = st.number_input("Cuota Pura ($):", value=int(d_e["CPura"]), step=1000)
-            c_adj = st.text_input(
-                "Adjudicación:", value=str(d_e.get("Adj") or adj_default_modelo)
-            )
 
             if st.form_submit_button("💾 Guardar Datos del Modelo"):
                 for item in st.session_state.lista_precios:
@@ -158,105 +128,69 @@ with st.sidebar:
                             "C2_13": int(c_c2),
                             "CFin": int(c_cf),
                             "CPura": int(c_cp),
-                            "Adj": c_adj,
                         })
                 st.success("Variables actualizadas")
                 st.rerun()
 
-        st.write("---")
-        st.subheader("✍️ Editar Cierre Persuasivo")
-        nuevo_texto_cierre = st.text_area(
-            "Cierre de Venta:", value=st.session_state.texto_cierre, height=300
-        )
-        if st.button("✅ Actualizar Cierre"):
-            st.session_state.texto_cierre = nuevo_texto_cierre
-            st.rerun()
-
-# Mensaje de bienvenida
 if not st.session_state.lista_precios:
     st.title("👋 ¡Bienvenido!")
-    st.info(
-        "Para comenzar, por favor **carga la planilla de precios** desde el panel lateral izquierdo para habilitar el gestor de presupuestos."
-    )
+    st.info("Cargá la planilla de precios desde el panel lateral izquierdo para comenzar.")
     st.stop()
 
-# Lógica principal
 st.markdown("### 🚗 Arias Hnos. | Gestión de Presupuestos")
 st.markdown('<div class="firma-scicolone">by Alejandro Ariel Scicolone</div>', unsafe_allow_html=True)
 
-mod_sel = st.selectbox(
-    "🎯 Seleccioná el Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
-)
+col1, col2 = st.columns([1, 2])
+with col1:
+    nombre_cliente = st.text_input("👤 Nombre del cliente (opcional):", placeholder="Ej: Carlos")
+with col2:
+    mod_sel = st.selectbox(
+        "🎯 Seleccioná el Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
+    )
+
 d = next(a for a in st.session_state.lista_precios if a["Modelo"] == mod_sel)
 fmt = lambda x: f"{int(x):,}".replace(",", ".")
 
-encabezado = "💎 *¡ATENCIÓN!* **Financiá el 70% de tu unidad y adjudicá con el 30% de su valor.**"
-tp = "Plan 70/30"
+saludo = f"¡Hola {nombre_cliente.strip()}!" if nombre_cliente.strip() else "¡Hola!"
+costo_normal = int(d["C1"]) + int(d["Susc"])
+ahorro_debito = max(0, costo_normal - int(d["Adh"]))
+monto_sin_debito = int(d["C1"])
+ahorro_sin_debito = max(0, costo_normal - monto_sin_debito)
 
 if es_polo_o_tera(d["Modelo"]):
-    adj_detalle = ADJ_POLO_TERA
     alic_30 = int(d["VM"] * 0.30)
-    adelanto_12_cp = int(d["CPura"] * 12)
-    adelanto_6_cp = int(d["CPura"] * 6)
-    total_c2 = alic_30 + adelanto_12_cp
-    total_c5 = alic_30 + adelanto_6_cp
-    lineas_adj = (
-        f"* Cuota 2 (30% = *${fmt(alic_30)}* + 12 cuotas puras = *${fmt(adelanto_12_cp)}*): *${fmt(total_c2)}*\n"
-        f"* Cuota 5 (30% = *${fmt(alic_30)}* + 6 cuotas puras = *${fmt(adelanto_6_cp)}*): *${fmt(total_c5)}*\n"
-        f"* Cuota 9 (solo 30%): *${fmt(alic_30)}*\n"
+    total_c2 = alic_30 + int(d["CPura"]) * 12
+    total_c5 = alic_30 + int(d["CPura"]) * 6
+    texto_adj = (
+        f"Adj. asegurada: Cuota 2 (30%+12 c.puras = *${fmt(total_c2)}*), "
+        f"Cuota 5 (30%+6 c.puras = *${fmt(total_c5)}*) o "
+        f"Cuota 9 (30% = *${fmt(alic_30)}*)."
     )
 else:
-    adj_detalle = d.get("Adj") or ADJ_ASEGURADA_DEFAULT
-    monto_c3_40 = int(d["VM"] * 0.40)
-    monto_c8_30 = int(d["VM"] * 0.30)
-    lineas_adj = (
-        f"* Cuota 3 (40%): *${fmt(monto_c3_40)}*\n"
-        f"* Cuota 8 (30%): *${fmt(monto_c8_30)}*\n"
+    monto_c3 = int(d["VM"] * 0.40)
+    monto_c8 = int(d["VM"] * 0.30)
+    texto_adj = (
+        f"Adj. asegurada: Cuota 3 (40% = *${fmt(monto_c3)}*) o "
+        f"Cuota 8 (30% = *${fmt(monto_c8)}*)."
     )
 
-costo_normal = int(d["Susc"]) + int(d["C1"])
-ahorro_total = costo_normal - int(d["Adh"])
-
-pago_sin_adh = int(d["C1"])
-ahorro_sin_adh = max(0, costo_normal - pago_sin_adh)
-
-detalle_sin_adh = (
-    f"ℹ️ *Si no adherís a débito automático:* la Cuota 1 y Suscripción con el descuento te quedan en *${fmt(pago_sin_adh)}*.\n"
-    f"💰 *AHORRO:* ${fmt(ahorro_sin_adh)}"
+msj = (
+    f"{saludo} Qué bueno charlar recién. Te paso el resumen del *{d['Modelo']}* "
+    f"(Plan 70/30 — valor ${fmt(d['VM'])}):\n"
+    f"🔹 *Ingreso hoy:* Cuota 1 + Susc. = ${fmt(costo_normal)}.\n"
+    f"• Débito tarjeta: *${fmt(d['Adh'])}* (ahorrás ${fmt(ahorro_debito)}) | "
+    f"Sin débito: *${fmt(monto_sin_debito)}* (ahorrás ${fmt(ahorro_sin_debito)}). "
+    f"Cuota 2 a los *60 días*.\n"
+    f"🔹 *Cuotas y retiro:*\n"
+    f"• C. 2 a 13: *${fmt(d['C2_13'])}* | C. 14 a 84: *${fmt(d['CFin'])}* "
+    f"(C. pura: ${fmt(d['CPura'])}, adelanta/achica de atrás).\n"
+    f"• {texto_adj} Licitación desde el mes próximo y toma de usado.\n"
+    f"🔹 *Beneficio:* *Polarizado y 1er service bonificados* (quedan 2 cupos).\n"
+    f"Revisalo tranqui y decime qué te parece para acomodarlo hoy."
 )
-
-cuerpo_base = (
-    f"{encabezado}\n\n"
-    f"Vigencia al **{st.session_state.fecha_vigencia}**:\n\n"
-    f"🚘 **Vehículo:** **{d['Modelo']}**\n"
-    f"* **Valor Unidad:** ${fmt(d['VM'])}\n"
-    f"* **Tipo de Plan:** {tp}\n"
-    f"🎈 *Adjudicación:* {adj_detalle}\n"
-    f"{lineas_adj}"
-    f"{TEXTO_USADO}\n\n"
-)
-
-cuerpo_restante = (
-    f"\n\n**Inversión Inicial:**\n"
-    f"* Suscripción: ${fmt(d['Susc'])}\n"
-    f"* Cuota 1: ${fmt(d['C1'])}\n"
-    f"* **Costo Normal:** ${fmt(costo_normal)} (ver beneficio exclusivo para obtener descuentos) 👇\n\n"
-    f"🔥 *BENEFICIO EXCLUSIVO (adheriendo a débito automático de tarjeta de crédito):* Abonás solo *${fmt(d['Adh'])}*, cubriendo el INGRESO COMPLETO DE CUOTA 1 Y SUSCRIPCIÓN!\n"
-    f"💰 *AHORRO:* ${fmt(ahorro_total)}\n\n"
-    f"{detalle_sin_adh}\n\n"
-    f"**Esquema de cuotas:**\n"
-    f"* Cuotas 2 a 13: ${fmt(d['C2_13'])}\n"
-    f"* Cuotas 14 a 84: ${fmt(d['CFin'])}\n\n"
-    f"* Cuota Pura: ${fmt(d['CPura'])}\n"
-    f"{ACLARACION_CUOTA_PURA}\n\n"
-    f"{st.session_state.texto_cierre}"
-)
-
-msj = cuerpo_base + TEXTO_LICITACION_WA + cuerpo_restante
-vista_previa_html = cuerpo_base + TEXTO_LICITACION_HTML + cuerpo_restante
 
 st.subheader("👁️ Vista Previa del Presupuesto")
-st.markdown(f'<div class="caja-previa">{vista_previa_html}</div>', unsafe_allow_html=True)
+st.markdown(f'<div class="caja-previa">{msj}</div>', unsafe_allow_html=True)
 st.write("")
 
 js_msg = json.dumps(msj)

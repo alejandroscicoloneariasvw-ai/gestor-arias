@@ -187,7 +187,7 @@ msj = (
     f"- Débito tarjeta: *${fmt(d['Adh'])}* | Sin débito: *${fmt(monto_sin_debito)}*. Cuota 2 a los *60 días*.\n"
     f"🔹 *Cuotas y retiro:*\n"
     f"- C. 2 a 13: *${fmt(d['C2_13'])}* | C. 14 a 84: *${fmt(d['CFin'])}* "
-    f"(C. pura: ${fmt(d['CPura'])}, adelanta/achica de atrás).\n"
+    f"(C. pura: ${fmt(d['CPura'])}, adelanta/achica desde ultima cuota).\n"
     f"- {texto_adj} Licitación desde el mes próximo, toma de usado y cambio de modelo/versión.\n"
     f"🔹 *Beneficio:* *1er service bonificado*\n"
     f"Revisalo tranqui y decime qué te parece para acomodarlo hoy."

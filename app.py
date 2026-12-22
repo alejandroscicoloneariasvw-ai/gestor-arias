@@ -204,7 +204,7 @@ msj = (
     f"{texto_adj}\n"
     f"Licitación desde el mes próximo, toma de usado y cambio de modelo/versión.\n"
     f"🔹 *Beneficio:* *1er service bonificado*\n"
-    f"¿Te sirve más con débito o sin débito para guardarte el cupo hoy?"
+    f"¿Te sirve más con débito o sin débito para guardarte el cupo?"
 )
 
 st.subheader("👁️ Vista Previa del Presupuesto")

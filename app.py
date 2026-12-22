@@ -180,15 +180,16 @@ if es_polo_tera_o_virtus(d["Modelo"]):
     total_c2 = alic_30 + int(d["CPura"]) * 12
     total_c5 = alic_30 + int(d["CPura"]) * 6
     texto_adj = (
-        f"Adj. asegurada: 2do acto (30%+12 cp = *${fmt(total_c2)}*), "
-        f"5to (30%+6 cp = *${fmt(total_c5)}*) o "
-        f"9no (30% = *${fmt(alic_30)}*)."
+        "Adj. asegurada:\n"
+        f"- 2do acto (30%+12 cp): *${fmt(total_c2)}*\n"
+        f"- 5to acto (30%+6 cp): *${fmt(total_c5)}*\n"
+        f"- 9no acto (30%): *${fmt(alic_30)}*"
     )
 else:
     monto_c3 = int(d["VM"] * 0.40)
     monto_c8 = int(d["VM"] * 0.30)
     texto_adj = (
-        f"Adj. asegurada: Cuota 3 (40% = *${fmt(monto_c3)}*) o "
+        f"- Adj. asegurada: Cuota 3 (40% = *${fmt(monto_c3)}*) o "
         f"Cuota 8 (30% = *${fmt(monto_c8)}*)."
     )
 
@@ -200,7 +201,8 @@ msj = (
     f"🔹 *Cuotas y retiro:*\n"
     f"- C. 2 a 13: *${fmt(d['C2_13'])}* | C. 14 a 84: *${fmt(d['CFin'])}* "
     f"(C. pura: ${fmt(d['CPura'])}, adelanta/achica desde última cuota).\n"
-    f"- {texto_adj} Licitación desde el mes próximo, toma de usado y cambio de modelo/versión.\n"
+    f"{texto_adj}\n"
+    f"Licitación desde el mes próximo, toma de usado y cambio de modelo/versión.\n"
     f"🔹 *Beneficio:* *1er service bonificado*\n"
     f"¿Te sirve más con débito o sin débito para guardarte el cupo hoy?"
 )

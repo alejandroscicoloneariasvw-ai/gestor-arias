@@ -24,12 +24,20 @@ if "ultimo_archivo_id" not in st.session_state:
     st.session_state.ultimo_archivo_id = None
 
 ADJ_ASEGURADA_DEFAULT = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
-ADJ_POLO_TERA = "Adjudicación asegurada en Cuota 2 (30% + 12 cuotas puras), Cuota 5 (30% + 6 cuotas puras) y Cuota 9 (30%)"
+ADJ_POLO_TERA_VIRTUS = (
+    "Adjudicación asegurada en 2do acto (30% + 12 cuotas puras), "
+    "5to acto (30% + 6 cuotas puras) y noveno acto (30%)"
+)
 
 
-def es_polo_o_tera(modelo: str) -> bool:
+def es_polo_tera_o_virtus(modelo: str) -> bool:
     m = str(modelo).upper()
-    return "POLO" in m or "TERA" in m
+    return "POLO" in m or "TERA" in m or "VIRTUS" in m
+
+
+def es_femenino(modelo: str) -> bool:
+    m = str(modelo).upper().replace("-", "").replace(" ", "")
+    return "AMAROK" in m or "TCROSS" in m
 
 
 def limpiar_nombre_modelo(raw_nombre: str) -> str:
@@ -79,8 +87,8 @@ with st.sidebar:
                             if not modelo_nombre:
                                 continue
                             adj_val = (
-                                ADJ_POLO_TERA
-                                if es_polo_o_tera(modelo_nombre)
+                                ADJ_POLO_TERA_VIRTUS
+                                if es_polo_tera_o_virtus(modelo_nombre)
                                 else ADJ_ASEGURADA_DEFAULT
                             )
                             temp.append({
@@ -142,7 +150,7 @@ st.markdown('<div class="firma-scicolone">by Alejandro Ariel Scicolone</div>', u
 
 col1, col2 = st.columns([1, 2])
 with col1:
-    nombre_cliente = st.text_input("👤 Nombre del cliente (opcional):", placeholder="Ej: Carlos")
+    nombre_cliente = st.text_input("👤 Nombre del cliente (opcional):", placeholder="Ej: Irina")
 with col2:
     mod_sel = st.selectbox(
         "🎯 Seleccioná el Modelo:", [a["Modelo"] for a in st.session_state.lista_precios]
@@ -152,19 +160,17 @@ d = next(a for a in st.session_state.lista_precios if a["Modelo"] == mod_sel)
 fmt = lambda x: f"{int(x):,}".replace(",", ".")
 
 saludo = f"¡Hola {nombre_cliente.strip()}!" if nombre_cliente.strip() else "¡Hola!"
-costo_normal = int(d["C1"]) + int(d["Susc"])
-ahorro_debito = max(0, costo_normal - int(d["Adh"]))
+articulo = "de la" if es_femenino(d["Modelo"]) else "del"
 monto_sin_debito = int(d["C1"])
-ahorro_sin_debito = max(0, costo_normal - monto_sin_debito)
 
-if es_polo_o_tera(d["Modelo"]):
+if es_polo_tera_o_virtus(d["Modelo"]):
     alic_30 = int(d["VM"] * 0.30)
     total_c2 = alic_30 + int(d["CPura"]) * 12
     total_c5 = alic_30 + int(d["CPura"]) * 6
     texto_adj = (
-        f"Adj. asegurada: Cuota 2 (30%+12 c.puras = *${fmt(total_c2)}*), "
-        f"Cuota 5 (30%+6 c.puras = *${fmt(total_c5)}*) o "
-        f"Cuota 9 (30% = *${fmt(alic_30)}*)."
+        f"Adj. asegurada: 2do acto de adj. (30%+12 c.puras = *${fmt(total_c2)}*), "
+        f"5to acto (30%+6 c.puras = *${fmt(total_c5)}*) o "
+        f"noveno acto (30% = *${fmt(alic_30)}*)."
     )
 else:
     monto_c3 = int(d["VM"] * 0.40)
@@ -175,17 +181,15 @@ else:
     )
 
 msj = (
-    f"{saludo} Qué bueno charlar recién. Te paso el resumen del *{d['Modelo']}* "
+    f"{saludo} Qué bueno charlar recién. Te paso el resumen {articulo} *{d['Modelo']}* "
     f"(Plan 70/30 — valor ${fmt(d['VM'])}):\n"
-    f"🔹 *Ingreso hoy:* Cuota 1 + Susc. = ${fmt(costo_normal)}.\n"
-    f"• Débito tarjeta: *${fmt(d['Adh'])}* (ahorrás ${fmt(ahorro_debito)}) | "
-    f"Sin débito: *${fmt(monto_sin_debito)}* (ahorrás ${fmt(ahorro_sin_debito)}). "
-    f"Cuota 2 a los *60 días*.\n"
+    f"🔹 *Ingreso hoy:* Cuota 1\n"
+    f"- Débito tarjeta: *${fmt(d['Adh'])}* | Sin débito: *${fmt(monto_sin_debito)}*. Cuota 2 a los *60 días*.\n"
     f"🔹 *Cuotas y retiro:*\n"
-    f"• C. 2 a 13: *${fmt(d['C2_13'])}* | C. 14 a 84: *${fmt(d['CFin'])}* "
+    f"- C. 2 a 13: *${fmt(d['C2_13'])}* | C. 14 a 84: *${fmt(d['CFin'])}* "
     f"(C. pura: ${fmt(d['CPura'])}, adelanta/achica de atrás).\n"
-    f"• {texto_adj} Licitación desde el mes próximo y toma de usado.\n"
-    f"🔹 *Beneficio:* *Polarizado y 1er service bonificados* (quedan 2 cupos).\n"
+    f"- {texto_adj} Licitación desde el mes próximo, toma de usado y cambio de modelo/versión.\n"
+    f"🔹 *Beneficio:* *1er service bonificado*\n"
     f"Revisalo tranqui y decime qué te parece para acomodarlo hoy."
 )
 

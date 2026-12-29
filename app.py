@@ -24,15 +24,15 @@ if "ultimo_archivo_id" not in st.session_state:
     st.session_state.ultimo_archivo_id = None
 
 ADJ_ASEGURADA_DEFAULT = "Adjudicación asegurada en Cuota 3 (40%) y Cuota 8 (30%)"
-ADJ_POLO_TERA_VIRTUS = (
+ADJ_2_5_9 = (
     "Adjudicación asegurada en 2do acto (30% + 12 cuotas puras), "
     "5to acto (30% + 6 cuotas puras) y noveno acto (30%)"
 )
 
 
-def es_polo_tera_o_virtus(modelo: str) -> bool:
-    m = str(modelo).upper()
-    return "POLO" in m or "TERA" in m or "VIRTUS" in m
+def tiene_adj_2_5_9(modelo: str) -> bool:
+    m = str(modelo).upper().replace("-", "").replace(" ", "")
+    return any(k in m for k in ("POLO", "TERA", "VIRTUS", "TCROSS"))
 
 
 def es_femenino(modelo: str) -> bool:
@@ -87,8 +87,8 @@ with st.sidebar:
                             if not modelo_nombre:
                                 continue
                             adj_val = (
-                                ADJ_POLO_TERA_VIRTUS
-                                if es_polo_tera_o_virtus(modelo_nombre)
+                                ADJ_2_5_9
+                                if tiene_adj_2_5_9(modelo_nombre)
                                 else ADJ_ASEGURADA_DEFAULT
                             )
                             temp.append({
@@ -175,7 +175,7 @@ else:
         f"Cuota 2 a los *60 días*."
     )
 
-if es_polo_tera_o_virtus(d["Modelo"]):
+if tiene_adj_2_5_9(d["Modelo"]):
     alic_30 = int(d["VM"] * 0.30)
     total_c2 = alic_30 + int(d["CPura"]) * 12
     total_c5 = alic_30 + int(d["CPura"]) * 6
